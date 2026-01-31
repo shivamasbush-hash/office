@@ -1,0 +1,760 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ExamTym - Advanced Test Portal</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; user-select: none; background-color: #f0f0f0; }
+        
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; }
+        ::-webkit-scrollbar-thumb { background: #c1c1c1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #a8a8a8; }
+
+        /* Palette Status Colors */
+        .status-answered { background-color: #22c55e; color: white; border-color: #22c55e; } /* Green */
+        .status-not_answered { background-color: #ef4444; color: white; border-color: #ef4444; } /* Red */
+        .status-marked { background-color: #9333ea; color: white; border-color: #9333ea; border-radius: 50%; } /* Purple */
+        .status-marked_answered { background-color: #9333ea; color: white; border-color: #9333ea; position: relative; } /* Purple */
+        .status-marked_answered::after { content: '✔'; position: absolute; bottom: -4px; right: -2px; font-size: 8px; color: #22c55e; background: white; border-radius: 50%; padding: 0 2px; }
+        .status-not_visited { background-color: white; color: black; border-color: #d1d5db; } /* White/Gray */
+        .current-question { border: 2px solid #2563eb !important; transform: scale(1.1); box-shadow: 0 0 5px rgba(37, 99, 235, 0.5); }
+    </style>
+</head>
+<body class="h-[100dvh] flex flex-col overflow-hidden">
+
+    <div id="root" class="h-full flex flex-col"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useMemo, useRef } = React;
+// =================================================================
+        // 📚 TEST DATA (NTA CUET PG COMMERCE - OFFICE MANAGEMENT)
+        // =================================================================
+        const TEST_DATA = {
+            title: "NTA CUET PG COMMERCE - OFFICE MANAGEMENT",
+            organization: "EXAMTYM",
+            durationMinutes: 35,
+            totalMarks: 120,
+            marksForCorrect: 4,
+            marksForWrong: 1,
+            questions: [
+                {
+                    id: 1,
+                    question: "The primary function of an office is best described as:",
+                    options: [
+                        { id: "1", text: "Manufacturing goods." },
+                        { id: "2", text: "Collecting, processing, storing, and distributing information." },
+                        { id: "3", text: "Selling products directly to customers." },
+                        { id: "4", text: "Recruiting employees only." }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "An office is termed the \"nerve center\" or \"brain\" of an organization. Its primary function is information management: receiving information (letters/orders), recording it, arranging/analyzing it (processing), storing it for future reference (filing), and supplying it to management for decision-making."
+                },
+                {
+                    id: 2,
+                    question: "Which principle of office organization suggests that \"authority and responsibility should flow in a clear, unbroken line from the highest executive to the lowest\"?",
+                    options: [
+                        { id: "1", text: "Principle of Span of Control" },
+                        { id: "2", text: "Principle of Unity of Command" },
+                        { id: "3", text: "Principle of Scalar Chain" },
+                        { id: "4", text: "Principle of Exception" }
+                    ],
+                    correctAnswer: "3",
+                    explanation: "The Principle of Scalar Chain (or Hierarchy) dictates a clear line of authority from the top management down to the lowest level. This ensures that every employee knows who they report to and who reports to them, facilitating orderly communication and command flow."
+                },
+                {
+                    id: 3,
+                    question: "The systematic arrangement of records so that they can be easily located when required is known as:",
+                    options: [
+                        { id: "1", text: "Indexing" },
+                        { id: "2", text: "Filing" },
+                        { id: "3", text: "Microfilming" },
+                        { id: "4", text: "Docketing" }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "Filing is the process of classifying, arranging, and preserving records so that they are safe and quickly available when needed. While Indexing helps in locating the file, Filing is the broader act of physical arrangement and storage."
+                },
+                {
+                    id: 4,
+                    question: "\"Franking Machine\" is used in the office for:",
+                    options: [
+                        { id: "1", text: "Calculating salaries." },
+                        { id: "2", text: "Printing addresses on envelopes." },
+                        { id: "3", text: "Stamping impression of postage on mail." },
+                        { id: "4", text: "Cutting paper." }
+                    ],
+                    correctAnswer: "3",
+                    explanation: "A Franking Machine is used in the dispatch section to print a denomination of postage stamps (and often the company logo/slogan) directly onto envelopes or labels. It eliminates the need to buy and affix physical stamps, streamlining the outgoing mail process."
+                },
+                {
+                    id: 5,
+                    question: "The term \"O & M\" in office management stands for:",
+                    options: [
+                        { id: "1", text: "Organization and Management" },
+                        { id: "2", text: "Organization and Methods" },
+                        { id: "3", text: "Office and Machines" },
+                        { id: "4", text: "Operations and Materials" }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "O & M stands for Organization and Methods. It is a management service that studies the organization's structure and administrative procedures (methods) to improve efficiency, reduce costs, and simplify office work."
+                },
+                {
+                    id: 6,
+                    question: "Which paper size is most commonly used for official business correspondence and is defined as 210 mm × 297 mm?",
+                    options: [
+                        { id: "1", text: "A3" },
+                        { id: "2", text: "A5" },
+                        { id: "3", text: "A4" },
+                        { id: "4", text: "Legal" }
+                    ],
+                    correctAnswer: "3",
+                    explanation: "A4 is the international standard paper size (ISO 216) widely used for business letters, reports, and printing. Its dimensions are 210 mm × 297 mm. A3 is double the size of A4, and A5 is half the size of A4."
+                },
+                {
+                    id: 7,
+                    question: "\"Card Indexing\" was popularized by the use of standard dimensions of:",
+                    options: [
+                        { id: "1", text: "3\" × 5\" cards" },
+                        { id: "2", text: "10\" × 12\" cards" },
+                        { id: "3", text: "2\" × 2\" cards" },
+                        { id: "4", text: "8\" × 11\" cards" }
+                    ],
+                    correctAnswer: "1",
+                    explanation: "The standard size for cards used in vertical card indexing systems is typically 3 inches × 5 inches (or 5\" × 3\"). These cards are stored in drawers with a rod passing through them to prevent removal, allowing for flexible and compact data storage."
+                },
+                {
+                    id: 8,
+                    question: "The \"Tickler File\" system is primarily used as a:",
+                    options: [
+                        { id: "1", text: "Permanent storage system." },
+                        { id: "2", text: "Memory aid or reminder system." },
+                        { id: "3", text: "Geographical filing system." },
+                        { id: "4", text: "Alphabetical indexing system." }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "A Tickler File (or Suspense File) is a chronological file system divided into 12 months and 31 days. It serves as a reminder to office staff to perform specific tasks or follow up on correspondence on specific future dates. It \"tickles\" the memory."
+                },
+                {
+                    id: 9,
+                    question: "Which of the following is a type of \"Duplicating Machine\"?",
+                    options: [
+                        { id: "1", text: "Shredder" },
+                        { id: "2", text: "Mimeograph" },
+                        { id: "3", text: "Calculator" },
+                        { id: "4", text: "Dictaphone" }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "A Mimeograph (or Stencil Duplicator) is a low-cost duplicating machine used to produce multiple copies of a document from a stencil. Shredders destroy documents, Calculators process numbers, and Dictaphones record speech."
+                },
+                {
+                    id: 10,
+                    question: "Match the Filing Classification Method with its Basis:\n\nList I (Method)\nA. Alphabetical\nB. Numerical\nC. Geographical\nD. Chronological\n\nList II (Basis)\nI. According to Districts/States/Cities\nII. According to the Dictionary order of names\nIII. According to date of receipt/dispatch\nIV. According to serial numbers assigned to files",
+                    options: [
+                        { id: "1", text: "A-II, B-IV, C-I, D-III" },
+                        { id: "2", text: "A-I, B-II, C-III, D-IV" },
+                        { id: "3", text: "A-II, B-I, C-IV, D-III" },
+                        { id: "4", text: "A-III, B-IV, C-I, D-II" }
+                    ],
+                    correctAnswer: "1",
+                    explanation: "Alphabetical files are arranged by name (Dictionary order). Numerical files are arranged by assigned numbers (requiring an index). Geographical files are grouped by location. Chronological files are arranged by date sequence."
+                },
+                {
+                    id: 11,
+                    question: "Arrange the steps of \"Incoming Mail Handling\" in the correct chronological sequence:\nA. Recording in Inward Register\nB. Opening the Mail\nC. Receiving the Mail\nD. Scrutiny of Contents\nE. Distribution to Departments",
+                    options: [
+                        { id: "1", text: "C, A, B, D, E" },
+                        { id: "2", text: "C, B, D, A, E" },
+                        { id: "3", text: "C, B, A, D, E" },
+                        { id: "4", text: "B, C, D, A, E" }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "The standard procedure is: Receiving: Mail arrives. Opening: Sorting private vs official and opening official mail. Scrutiny: Checking enclosures and contents. Recording: Entering details in the Inward Mail Register (Diary). Distribution: Sorting and sending to relevant departments."
+                },
+                {
+                    id: 12,
+                    question: "Statement I: In an \"Open Office\" layout, all departments are housed in one large hall without permanent partition walls.\nStatement II: Open offices ensure better supervision and communication but suffer from lack of privacy and high noise levels.",
+                    options: [
+                        { id: "1", text: "Both Statement I and II are correct." },
+                        { id: "2", text: "Both Statement I and II are incorrect." },
+                        { id: "3", text: "Statement I is correct but Statement II is incorrect." },
+                        { id: "4", text: "Statement I is incorrect but Statement II is correct." }
+                    ],
+                    correctAnswer: "1",
+                    explanation: "Both statements are correct. The Open Plan office removes walls to improve workflow, supervision, and economy of space/lighting. However, the major drawbacks are indeed the lack of privacy, distractions, and noise, which can affect concentration."
+                },
+                {
+                    id: 13,
+                    question: "Match the Office Machine with its Function:\n\nList I (Machine)\nA. Addressograph\nB. Paper Shredder\nC. Photocopier\nD. Time Recording Machine\n\nList II (Function)\nI. Destroying confidential documents\nII. Printing addresses on mass mailings\nIII. Recording attendance of employees\nIV. Producing exact facsimiles of documents",
+                    options: [
+                        { id: "1", text: "A-II, B-I, C-IV, D-III" },
+                        { id: "2", text: "A-I, B-II, C-III, D-IV" },
+                        { id: "3", text: "A-II, B-III, C-I, D-IV" },
+                        { id: "4", text: "A-III, B-I, C-IV, D-II" }
+                    ],
+                    correctAnswer: "1",
+                    explanation: "An Addressograph is used for repetitive printing of addresses (II). A Shredder cuts paper into strips for security (I). A Photocopier makes copies (IV). Time Recording Machines (like Biometric or Punch Clocks) track arrival/departure times (III)."
+                },
+                {
+                    id: 14,
+                    question: "In the context of Indexing, \"Vowel Indexing\" is a variation of:",
+                    options: [
+                        { id: "1", text: "Numerical Indexing" },
+                        { id: "2", text: "Alphabetical Indexing" },
+                        { id: "3", text: "Subject Indexing" },
+                        { id: "4", text: "Chronological Indexing" }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "Vowel Indexing (or Alpha-Vowel System) is a refinement of Alphabetical Indexing. Files are first classified by the first letter of the name (A-Z) and then sub-classified by the first vowel occurring after the first letter (a, e, i, o, u, y), breaking down large alphabetical sections into smaller, manageable groups."
+                },
+                {
+                    id: 15,
+                    question: "Statement I: Centralized Filing implies that all records of the organization are controlled and stored in one central department.\nStatement II: Decentralized Filing is suitable when confidential files need to be kept within specific departments.",
+                    options: [
+                        { id: "1", text: "Both Statement I and II are correct." },
+                        { id: "2", text: "Both Statement I and II are incorrect." },
+                        { id: "3", text: "Statement I is correct but Statement II is incorrect." },
+                        { id: "4", text: "Statement I is incorrect but Statement II is correct." }
+                    ],
+                    correctAnswer: "1",
+                    explanation: "Statement I describes Centralized Filing correctly, which offers standardization and economy. Statement II is also correct; Decentralized (Departmental) Filing allows departments (like HR or Legal) to keep their own files, ensuring better secrecy and accessibility for department-specific needs."
+                },
+                {
+                    id: 16,
+                    question: "Identify the correct full form of \"MIS\" in the context of office automation:",
+                    options: [
+                        { id: "1", text: "Management Internet System" },
+                        { id: "2", text: "Management Information System" },
+                        { id: "3", text: "Marketing Information System" },
+                        { id: "4", text: "Manual Indexing System" }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "MIS stands for Management Information System. It is a computerized database of financial information organized and programmed in such a way that it produces regular reports on operations for every level of management in a company."
+                },
+                {
+                    id: 17,
+                    question: "Which of the following is NOT a purpose of \"Office Forms Control\"?",
+                    options: [
+                        { id: "1", text: "To prevent the creation of unnecessary forms." },
+                        { id: "2", text: "To increase the cost of printing." },
+                        { id: "3", text: "To improve the design of forms for efficiency." },
+                        { id: "4", text: "To combine similar forms." }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "Office Forms Control aims to reduce costs, not increase them. Its objectives include eliminating obsolete forms, consolidating overlapping forms, designing forms for ease of data entry, and controlling the inventory of stationery to ensure economy and efficiency."
+                },
+                {
+                    id: 18,
+                    question: "Match the Type of Report with its frequency:\n\nList I (Report Type)\nA. Routine Report\nB. Special Report\nC. Statutory Report\nD. Technical Report\n\nList II (Nature/Frequency)\nI. Prepared for a specific, non-recurring problem\nII. Prepared at regular intervals (Daily/Monthly)\nIII. Detailed analysis of technical data\nIV. Required by Law (e.g., Annual Return)",
+                    options: [
+                        { id: "1", text: "A-II, B-I, C-IV, D-III" },
+                        { id: "2", text: "A-I, B-II, C-III, D-IV" },
+                        { id: "3", text: "A-II, B-III, C-I, D-IV" },
+                        { id: "4", text: "A-III, B-I, C-IV, D-II" }
+                    ],
+                    correctAnswer: "1",
+                    explanation: "Routine reports are periodic (e.g., Sales report) (II). Special reports investigate specific issues (e.g., Reason for strike) (I). Statutory reports are mandated by law (IV). Technical reports deal with specialized data (III)."
+                },
+                {
+                    id: 19,
+                    question: "Statement I: \"Vertical Filing\" keeps files in a standing position in drawers.\nStatement II: \"Horizontal Filing\" (Flat Filing) keeps files one upon another.",
+                    options: [
+                        { id: "1", text: "Both Statement I and II are correct." },
+                        { id: "2", text: "Both Statement I and II are incorrect." },
+                        { id: "3", text: "Statement I is correct but Statement II is incorrect." },
+                        { id: "4", text: "Statement I is incorrect but Statement II is correct." }
+                    ],
+                    correctAnswer: "1",
+                    explanation: "Both descriptions are accurate. Vertical filing (files standing on edge) is generally preferred for quick access and saving space. Horizontal (Flat) filing involves stacking files/folders flat in trays or shelves, which makes retrieving the bottom file difficult."
+                },
+                {
+                    id: 20,
+                    question: "\"Gang Plank\" in Fayol's principles is designed to:",
+                    options: [
+                        { id: "1", text: "Strengthen the scalar chain." },
+                        { id: "2", text: "Bypass the scalar chain to speed up communication." },
+                        { id: "3", text: "Promote centralization." },
+                        { id: "4", text: "Divide work equally." }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "The Gang Plank is a bridge that allows two employees at the same level of authority to communicate directly with each other to solve immediate problems, bypassing the long formal scalar chain. It prevents delay in decision-making while keeping superiors informed."
+                },
+                {
+                    id: 21,
+                    question: "Match the Envelope Size with its standard usage:\n\nList I (Size)\nA. Window Envelope\nB. Laminated Envelope\nC. Business Reply Envelope\nD. Cloth-lined Envelope\n\nList II (Usage)\nI. Has a transparent panel for the address\nII. Reinforced with cloth for heavy documents\nIII. Postage is paid by the receiver (Sender of the original mail)\nIV. Used for durability and protection",
+                    options: [
+                        { id: "1", text: "A-I, B-IV, C-III, D-II" },
+                        { id: "2", text: "A-II, B-I, C-IV, D-III" },
+                        { id: "3", text: "A-I, B-III, C-II, D-IV" },
+                        { id: "4", text: "A-III, B-II, C-I, D-IV" }
+                    ],
+                    correctAnswer: "1",
+                    explanation: "Window envelopes save addressing time (I). Laminated/Cloth-lined envelopes are for protection/heavy items (IV/II). Business Reply Envelopes encourage responses by ensuring the customer doesn't pay postage; the original sender pays upon receipt (III)."
+                },
+                {
+                    id: 22,
+                    question: "In the context of Office Layout, \"Ergonomics\" refers to:",
+                    options: [
+                        { id: "1", text: "The study of office politics." },
+                        { id: "2", text: "The science of designing the workplace to fit the worker." },
+                        { id: "3", text: "The cost-benefit analysis of machines." },
+                        { id: "4", text: "The filing system used." }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "Ergonomics (Human Factors Engineering) is the science of designing furniture, equipment, and the environment to fit the physical capabilities and limitations of the worker. It aims to maximize productivity while reducing fatigue, discomfort, and injury (e.g., adjustable chairs, monitor height)."
+                },
+                {
+                    id: 23,
+                    question: "Which system of filing is most suitable for a library to track books?",
+                    options: [
+                        { id: "1", text: "Terminal Digit Filing" },
+                        { id: "2", text: "Decimal Classification System (Dewey)" },
+                        { id: "3", text: "Chronological Filing" },
+                        { id: "4", text: "Geographical Filing" }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "Libraries almost universally use the Dewey Decimal Classification (DDC) or Universal Decimal Classification (UDC). This system uses numbers to categorize books by subject matter, allowing for infinite expansion and specific categorization."
+                },
+                {
+                    id: 24,
+                    question: "Statement I: A \"Manual of Office Procedure\" is a guide describing the standard way of doing things in an office.\nStatement II: It is useful for training new employees but restricts initiative.",
+                    options: [
+                        { id: "1", text: "Both Statement I and II are correct." },
+                        { id: "2", text: "Both Statement I and II are incorrect." },
+                        { id: "3", text: "Statement I is correct but Statement II is incorrect." },
+                        { id: "4", text: "Statement I is incorrect but Statement II is correct." }
+                    ],
+                    correctAnswer: "1",
+                    explanation: "An Office Manual standardizes procedures (Statement I), ensuring consistency and serving as a training tool. However, a common criticism is that rigid adherence to the manual can stifle employee creativity and initiative (Statement II)."
+                },
+                {
+                    id: 25,
+                    question: "Assertion (A): The modern trend in large organizations is towards \"Centralized Control with Decentralized Execution\" of office services.\nReason (R): This approach combines the benefits of uniform policy and specialization (Centralization) with the speed and flexibility of meeting local needs (Decentralization).",
+                    options: [
+                        { id: "1", text: "Both (A) and (R) are correct and (R) is the correct explanation of (A)." },
+                        { id: "2", text: "Both (A) and (R) are correct but (R) is NOT the correct explanation of (A)." },
+                        { id: "3", text: "(A) is correct but (R) is incorrect." },
+                        { id: "4", text: "(A) is incorrect but (R) is correct." }
+                    ],
+                    correctAnswer: "1",
+                    explanation: "Large organizations often centralize core policies (like IT systems, purchasing standards) to ensure uniformity and cost savings, but decentralized the actual execution (like departmental filing or typing) to ensure departments get prompt service. The reason perfectly explains why this hybrid model is the modern trend."
+                },
+                {
+                    id: 26,
+                    question: "Case Study: An insurance company deals with thousands of policyholders identified by 10-digit policy numbers. The files are currently filed sequentially (1, 2, 3...). The staff faces congestion at the filing cabinets where the newest files are kept, and misfiling of sequential numbers is common. Which filing system would solve these problems?",
+                    options: [
+                        { id: "1", text: "Alphabetical Filing" },
+                        { id: "2", text: "Terminal Digit Filing" },
+                        { id: "3", text: "Geographical Filing" },
+                        { id: "4", text: "Chronological Filing" }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "Terminal Digit Filing arranges files based on the last two or three digits of the number rather than the whole number sequence. This distributes new files evenly throughout the entire filing system (rather than clustering them at the end), eliminating congestion and reducing reading errors associated with long sequential numbers."
+                },
+                {
+                    id: 27,
+                    question: "Numerical Application (Work Measurement):\nIf the \"Standard Time\" for typing a letter is 15 minutes, and an employee works for 7 hours (420 minutes) a day with 60 minutes of allowed downtime/fatigue allowance included in the work hours. What is the standard output expected?\n(Note: Standard Time usually includes allowances. If 15 mins is the time per unit).",
+                    options: [
+                        { id: "1", text: "28 letters" },
+                        { id: "2", text: "24 letters" },
+                        { id: "3", text: "32 letters" },
+                        { id: "4", text: "20 letters" }
+                    ],
+                    correctAnswer: "1",
+                    explanation: "Total Working Time = 7 hours = 420 minutes. Standard Time per unit = 15 minutes. Standard Output = Total Time / Standard Time per unit = 420 / 15 = 28 letters. (Work measurement sets this target for efficiency evaluation)."
+                },
+                {
+                    id: 28,
+                    question: "Assertion (A): Microfilming is an excellent method for \"Space Saving\" but is not suitable for documents that need to be referred to frequently.\nReason (R): Microfilming reduces document size by 98%, but reading the data requires a special magnification reader, making quick random access and browsing difficult compared to paper files.",
+                    options: [
+                        { id: "1", text: "Both (A) and (R) are correct and (R) is the correct explanation of (A)." },
+                        { id: "2", text: "Both (A) and (R) are correct but (R) is NOT the correct explanation of (A)." },
+                        { id: "3", text: "(A) is correct but (R) is incorrect." },
+                        { id: "4", text: "(A) is incorrect but (R) is correct." }
+                    ],
+                    correctAnswer: "1",
+                    explanation: "Microfilming (creating miniaturized images on film) saves massive storage space (Assertion). However, it requires a reader machine to view the content, and you cannot easily flip through pages or write notes on them, making it poor for active, frequently used files (Reason)."
+                },
+                {
+                    id: 29,
+                    question: "Choosing Office Machines:\nA small startup office needs a printer. They print mostly black text documents (approx. 2000 pages/month) and rarely need color. Which printer type is the most economical choice in terms of \"Cost Per Page\" for them?",
+                    options: [
+                        { id: "1", text: "Inkjet Printer" },
+                        { id: "2", text: "Laser Printer (Monochrome)" },
+                        { id: "3", text: "Dot Matrix Printer" },
+                        { id: "4", text: "Thermal Printer" }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "For high-volume black text printing, a Laser Printer offers a much lower cost per page and higher speed compared to Inkjet printers (which have high ink costs). Dot Matrix is too noisy and low quality for modern business correspondence."
+                },
+                {
+                    id: 30,
+                    question: "Assertion (A): Flow of communication should ideally be two-way.\nReason (R): Feedback from the receiver ensures that the message has been understood in the intended sense and completes the communication loop.",
+                    options: [
+                        { id: "1", text: "Both (A) and (R) are correct and (R) is the correct explanation of (A)." },
+                        { id: "2", text: "Both (A) and (R) are correct but (R) is NOT the correct explanation of (A)." },
+                        { id: "3", text: "(A) is correct but (R) is incorrect." },
+                        { id: "4", text: "(A) is incorrect but (R) is correct." }
+                    ],
+                    correctAnswer: "1",
+                    explanation: "One-way communication (like an order) is fast but prone to distortion. Two-way communication allows for clarification and confirmation. The requirement for Feedback (Reason) validates why communication should be two-way (Assertion) to ensure effectiveness and avoid errors."
+                }
+            ]
+        };
+
+        // --- ICONS ---
+        const Icons = {
+            Menu: () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/></svg>,
+            Info: () => <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>,
+            User: () => <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>,
+        };
+
+        // --- MAIN COMPONENT ---
+        const App = () => {
+            const [currentQIndex, setCurrentQIndex] = useState(0);
+            const [answers, setAnswers] = useState({}); // { qId: optionId }
+            const [status, setStatus] = useState({});   // { qId: 'visited' | 'answered' | 'marked' | 'marked_answered' }
+            const [timeLeft, setTimeLeft] = useState(TEST_DATA.durationMinutes * 60);
+            const [isSubmitted, setIsSubmitted] = useState(false);
+            const [isPaletteOpen, setIsPaletteOpen] = useState(false); // Mobile drawer
+
+            // Initialize status
+            useEffect(() => {
+                const initStatus = {};
+                TEST_DATA.questions.forEach((q, i) => {
+                    initStatus[q.id] = i === 0 ? 'not_answered' : 'not_visited';
+                });
+                setStatus(initStatus);
+            }, []);
+
+            // Timer
+            useEffect(() => {
+                if (isSubmitted) return;
+                const timer = setInterval(() => {
+                    setTimeLeft(prev => {
+                        if (prev <= 0) {
+                            handleSubmit();
+                            return 0;
+                        }
+                        return prev - 1;
+                    });
+                }, 1000);
+                return () => clearInterval(timer);
+            }, [isSubmitted]);
+
+            const formatTime = (seconds) => {
+                const h = Math.floor(seconds / 3600);
+                const m = Math.floor((seconds % 3600) / 60);
+                const s = seconds % 60;
+                return `${h > 0 ? h + ':' : ''}${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+            };
+
+            // Logic for Status Updates
+            const updateStatus = (qid, newStatus) => {
+                setStatus(prev => ({
+                    ...prev,
+                    [qid]: newStatus
+                }));
+            };
+
+            const handleOptionSelect = (optId) => {
+                const currentQ = TEST_DATA.questions[currentQIndex];
+                setAnswers(prev => ({ ...prev, [currentQ.id]: optId }));
+                // Immediate update to "Not Answered" -> "Answered" is handled on navigation or explicit save, 
+                // but usually clicking an option visually selects it.
+            };
+
+            const handleSaveAndNext = () => {
+                const currentQ = TEST_DATA.questions[currentQIndex];
+                if (answers[currentQ.id]) {
+                    updateStatus(currentQ.id, 'answered');
+                } else {
+                    updateStatus(currentQ.id, 'not_answered');
+                }
+                
+                if (currentQIndex < TEST_DATA.questions.length - 1) {
+                    const nextQ = TEST_DATA.questions[currentQIndex + 1];
+                    if (status[nextQ.id] === 'not_visited') {
+                         updateStatus(nextQ.id, 'not_answered');
+                    }
+                    setCurrentQIndex(prev => prev + 1);
+                }
+            };
+
+            const handleMarkForReview = () => {
+                const currentQ = TEST_DATA.questions[currentQIndex];
+                if (answers[currentQ.id]) {
+                    updateStatus(currentQ.id, 'marked_answered');
+                } else {
+                    updateStatus(currentQ.id, 'marked');
+                }
+                
+                if (currentQIndex < TEST_DATA.questions.length - 1) {
+                    const nextQ = TEST_DATA.questions[currentQIndex + 1];
+                    if (status[nextQ.id] === 'not_visited') {
+                         updateStatus(nextQ.id, 'not_answered');
+                    }
+                    setCurrentQIndex(prev => prev + 1);
+                }
+            };
+
+            const handleClearResponse = () => {
+                const currentQ = TEST_DATA.questions[currentQIndex];
+                setAnswers(prev => {
+                    const newAns = { ...prev };
+                    delete newAns[currentQ.id];
+                    return newAns;
+                });
+                updateStatus(currentQ.id, 'not_answered');
+            };
+
+            const handlePaletteClick = (index) => {
+                // Update current question status before leaving if it was visited
+                const currentQ = TEST_DATA.questions[currentQIndex];
+                // If we are leaving a question we simply visited but didn't answer/mark, it becomes "Not Answered" (Red)
+                if (status[currentQ.id] === 'not_visited' || (status[currentQ.id] === 'not_answered' && !answers[currentQ.id])) {
+                     updateStatus(currentQ.id, 'not_answered');
+                }
+
+                // Update target question to visited/not answered if it was white
+                const targetQ = TEST_DATA.questions[index];
+                if (status[targetQ.id] === 'not_visited') {
+                    updateStatus(targetQ.id, 'not_answered');
+                }
+                
+                setCurrentQIndex(index);
+                setIsPaletteOpen(false); // Close drawer on mobile
+            };
+
+            const handleSubmit = () => {
+                if (confirm("Are you sure you want to submit the test?")) {
+                    setIsSubmitted(true);
+                }
+            };
+
+            // Stats for Palette Header
+            const counts = useMemo(() => {
+                const c = { answered: 0, not_answered: 0, marked: 0, marked_answered: 0, not_visited: 0 };
+                Object.values(status).forEach(s => {
+                    if (c[s] !== undefined) c[s]++;
+                });
+                return c;
+            }, [status]);
+
+            // --- RENDER ---
+            
+            // 1. RESULT SCREEN
+            if (isSubmitted) {
+                let score = 0, correct = 0, wrong = 0;
+                TEST_DATA.questions.forEach(q => {
+                    if (answers[q.id] === q.correctAnswer) {
+                        score += TEST_DATA.marksForCorrect;
+                        correct++;
+                    } else if (answers[q.id]) {
+                        score -= TEST_DATA.marksForWrong;
+                        wrong++;
+                    }
+                });
+
+                return (
+                    <div className="h-full overflow-y-auto bg-gray-50 p-4 md:p-8">
+                        <div className="max-w-4xl mx-auto bg-white rounded-xl shadow-lg overflow-hidden">
+                            <div className="bg-blue-600 text-white p-8 text-center">
+                                <h1 className="text-3xl font-bold mb-2">Test Result</h1>
+                                <p className="opacity-90 font-medium">{TEST_DATA.title}</p>
+                            </div>
+                            <div className="p-6 grid grid-cols-2 md:grid-cols-4 gap-4 border-b border-gray-100">
+                                <div className="text-center p-4 bg-blue-50 rounded-lg">
+                                    <div className="text-xs text-gray-500 uppercase font-bold">Total Score</div>
+                                    <div className="text-2xl font-bold text-blue-600">{score} <span className="text-sm text-gray-400">/ {TEST_DATA.totalMarks}</span></div>
+                                </div>
+                                <div className="text-center p-4 bg-green-50 rounded-lg">
+                                    <div className="text-xs text-green-700 uppercase font-bold">Correct</div>
+                                    <div className="text-2xl font-bold text-green-600">{correct}</div>
+                                </div>
+                                <div className="text-center p-4 bg-red-50 rounded-lg">
+                                    <div className="text-xs text-red-700 uppercase font-bold">Wrong</div>
+                                    <div className="text-2xl font-bold text-red-600">{wrong}</div>
+                                </div>
+                                <div className="text-center p-4 bg-gray-100 rounded-lg">
+                                    <div className="text-xs text-gray-600 uppercase font-bold">Attempted</div>
+                                    <div className="text-2xl font-bold text-gray-700">{correct + wrong}</div>
+                                </div>
+                            </div>
+                            <div className="p-6 bg-gray-50">
+                                <h2 className="text-xl font-bold text-gray-800 mb-4">Detailed Solutions</h2>
+                                <div className="space-y-4">
+                                    {TEST_DATA.questions.map((q, i) => {
+                                        const userAns = answers[q.id];
+                                        const isCorrect = userAns === q.correctAnswer;
+                                        const isSkipped = !userAns;
+                                        let borderColor = isCorrect ? 'border-green-500' : (isSkipped ? 'border-gray-300' : 'border-red-500');
+                                        let bgClass = isCorrect ? 'bg-green-50' : (isSkipped ? 'bg-white' : 'bg-red-50');
+
+                                        return (
+                                            <div key={q.id} className={`border-l-4 ${borderColor} ${bgClass} p-4 rounded shadow-sm bg-white`}>
+                                                <div className="flex gap-2 mb-2">
+                                                    <span className="font-bold text-gray-500">Q{i+1}.</span>
+                                                    <div className="flex-1 font-medium text-gray-800 whitespace-pre-line">{q.question}</div>
+                                                </div>
+                                                <div className="ml-6 space-y-1 text-sm mb-3">
+                                                    {q.options.map(opt => (
+                                                        <div key={opt.id} className={`flex items-center gap-2 ${opt.id === q.correctAnswer ? 'text-green-700 font-bold' : (opt.id === userAns ? 'text-red-600 line-through' : 'text-gray-500')}`}>
+                                                            {opt.id === q.correctAnswer ? "✓" : (opt.id === userAns ? "✗" : "○")} {opt.text}
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                                <div className="ml-6 p-3 bg-blue-50 text-blue-900 text-sm rounded border border-blue-100">
+                                                    <strong className="block mb-1 flex items-center gap-2"><Icons.Info/> Explanation:</strong>
+                                                    {q.explanation}
+                                                </div>
+                                            </div>
+                                        );
+                                    })}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                );
+            }
+
+            const currentQuestion = TEST_DATA.questions[currentQIndex];
+
+            // 2. TEST INTERFACE
+            return (
+                <div className="flex flex-col h-full">
+                    {/* Header */}
+                    <header className="bg-blue-600 text-white h-14 flex items-center justify-between px-4 shadow z-20">
+                        <div className="font-bold text-lg tracking-wide">{TEST_DATA.organization}</div>
+                        <div className="font-medium text-sm hidden md:block">{TEST_DATA.title}</div>
+                        <div className="flex items-center gap-4">
+                            <div className="flex items-center gap-2 bg-white/20 px-3 py-1 rounded">
+                                <span className="text-xs uppercase opacity-80">Time Left:</span>
+                                <span className="font-mono font-bold text-lg">{formatTime(timeLeft)}</span>
+                            </div>
+                            <button className="md:hidden" onClick={() => setIsPaletteOpen(!isPaletteOpen)}><Icons.Menu /></button>
+                        </div>
+                    </header>
+
+                    {/* Main Body */}
+                    <div className="flex-1 flex overflow-hidden relative">
+                        
+                        {/* Question Area (Left) */}
+                        <div className="flex-1 flex flex-col bg-white w-full">
+                            {/* Question Content */}
+                            <div className="flex-1 overflow-y-auto p-4 md:p-8">
+                                <div className="max-w-4xl mx-auto">
+                                    <div className="flex gap-4 mb-6">
+                                        <span className="font-bold text-lg text-gray-500 pt-1">Q{currentQIndex + 1}.</span>
+                                        <div className="text-lg font-medium text-gray-800 leading-relaxed whitespace-pre-line">
+                                            {currentQuestion.question}
+                                        </div>
+                                    </div>
+
+                                    <div className="space-y-3 ml-0 md:ml-10">
+                                        {currentQuestion.options.map(opt => (
+                                            <div 
+                                                key={opt.id}
+                                                onClick={() => handleOptionSelect(opt.id)}
+                                                className={`p-3 md:p-4 border-2 rounded-lg cursor-pointer flex items-start gap-3 transition-all hover:bg-gray-50 ${answers[currentQuestion.id] === opt.id ? 'border-blue-600 bg-blue-50' : 'border-gray-200'}`}
+                                            >
+                                                <div className={`mt-0.5 w-5 h-5 rounded-full border-2 flex items-center justify-center flex-shrink-0 ${answers[currentQuestion.id] === opt.id ? 'border-blue-600' : 'border-gray-400'}`}>
+                                                    {answers[currentQuestion.id] === opt.id && <div className="w-2.5 h-2.5 bg-blue-600 rounded-full"></div>}
+                                                </div>
+                                                <span className="text-gray-700">{opt.text}</span>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* Footer Buttons */}
+                            <div className="h-16 bg-white border-t flex items-center justify-between px-4 md:px-8 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)] z-10">
+                                <div className="flex gap-2">
+                                    <button onClick={handleMarkForReview} className="px-3 py-2 md:px-4 md:py-2 bg-purple-600 hover:bg-purple-700 text-white rounded font-medium text-xs md:text-sm transition">
+                                        <span className="hidden md:inline">Mark for Review & Next</span>
+                                        <span className="md:hidden">Review</span>
+                                    </button>
+                                    <button onClick={handleClearResponse} className="px-3 py-2 md:px-4 md:py-2 border border-gray-300 text-gray-600 rounded hover:bg-gray-100 font-medium text-xs md:text-sm transition">
+                                        <span className="hidden md:inline">Clear Response</span>
+                                        <span className="md:hidden">Clear</span>
+                                    </button>
+                                </div>
+                                <button onClick={handleSaveAndNext} className="px-6 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded font-bold text-sm md:text-base shadow-md transition transform active:scale-95">
+                                    Save & Next
+                                </button>
+                            </div>
+                        </div>
+
+                        {/* Palette Sidebar (Right) */}
+                        <div className={`absolute inset-y-0 right-0 w-80 bg-white shadow-2xl transform transition-transform duration-300 z-30 flex flex-col border-l ${isPaletteOpen ? 'translate-x-0' : 'translate-x-full'} md:translate-x-0 md:relative`}>
+                            
+                            {/* User Info */}
+                            <div className="bg-blue-50 p-4 border-b flex items-center gap-3">
+                                <div className="w-10 h-10 bg-gray-300 rounded-full flex items-center justify-center text-gray-600"><Icons.User /></div>
+                                <div>
+                                    <div className="font-bold text-sm text-gray-800">Candidate Name</div>
+                                    <div className="text-xs text-gray-500">ExamTym Student</div>
+                                </div>
+                                <button className="ml-auto md:hidden" onClick={() => setIsPaletteOpen(false)}>✕</button>
+                            </div>
+
+                            {/* Legend */}
+                            <div className="p-3 grid grid-cols-2 gap-2 text-xs bg-white border-b">
+                                <div className="flex items-center gap-2"><div className="w-4 h-4 rounded status-answered flex items-center justify-center"></div> Answered</div>
+                                <div className="flex items-center gap-2"><div className="w-4 h-4 rounded status-not_answered flex items-center justify-center"></div> Not Answered</div>
+                                <div className="flex items-center gap-2"><div className="w-4 h-4 rounded status-not_visited border flex items-center justify-center"></div> Not Visited</div>
+                                <div className="flex items-center gap-2"><div className="w-4 h-4 rounded status-marked flex items-center justify-center"></div> Marked for Review</div>
+                                <div className="flex items-center gap-2 col-span-2"><div className="w-4 h-4 rounded status-marked_answered flex items-center justify-center"></div> Ans & Marked for Review (Evaluated)</div>
+                            </div>
+
+                            {/* Counts */}
+                            <div className="bg-gray-100 p-2 grid grid-cols-4 gap-1 text-center text-xs border-b">
+                                <div className="bg-green-100 text-green-800 rounded p-1"><strong>{counts.answered}</strong><br/>Ans</div>
+                                <div className="bg-red-100 text-red-800 rounded p-1"><strong>{counts.not_answered}</strong><br/>Not Ans</div>
+                                <div className="bg-purple-100 text-purple-800 rounded p-1"><strong>{counts.marked + counts.marked_answered}</strong><br/>Marked</div>
+                                <div className="bg-white text-gray-600 border rounded p-1"><strong>{counts.not_visited}</strong><br/>Visit</div>
+                            </div>
+
+                            {/* Grid */}
+                            <div className="flex-1 overflow-y-auto p-4 content-start">
+                                <div className="font-bold text-gray-700 mb-2 text-sm">Choose a Question:</div>
+                                <div className="grid grid-cols-4 gap-2">
+                                    {TEST_DATA.questions.map((q, idx) => (
+                                        <button 
+                                            key={q.id}
+                                            onClick={() => handlePaletteClick(idx)}
+                                            className={`h-9 w-full flex items-center justify-center font-semibold text-sm border rounded hover:opacity-80 transition ${currentQIndex === idx ? 'current-question' : ''} status-${status[q.id]}`}
+                                        >
+                                            {idx + 1}
+                                        </button>
+                                    ))}
+                                </div>
+                            </div>
+
+                            {/* Submit Button */}
+                            <div className="p-4 border-t bg-gray-50">
+                                <button onClick={handleSubmit} className="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-3 rounded shadow transition transform active:scale-95">
+                                    Submit Test
+                                </button>
+                            </div>
+                        </div>
+
+                    </div>
+                    
+                    {/* Mobile Overlay */}
+                    {isPaletteOpen && <div className="fixed inset-0 bg-black/50 z-20 md:hidden" onClick={() => setIsPaletteOpen(false)}></div>}
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
